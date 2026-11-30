@@ -188,6 +188,14 @@ void MainWindow::addExpense() {
   connect(&tagInput, &QLineEdit::returnPressed, addTagValue);
   connect(removeTag, &QPushButton::clicked,
           [&]() { delete tagsList->takeItem(tagsList->currentRow()); });
+  dialog.setTabOrder(&name, &amount);
+  dialog.setTabOrder(&amount, &period);
+  dialog.setTabOrder(&period, &tagInput);
+  dialog.setTabOrder(&tagInput, addTag);
+  dialog.setTabOrder(addTag, removeTag);
+  dialog.setTabOrder(removeTag, tagsList);
+  dialog.setTabOrder(tagsList, &buttons);
+  name.setFocus();
   if (dialog.exec() != QDialog::Accepted)
     return;
   try {
@@ -278,6 +286,14 @@ void MainWindow::editExpense() {
           [&]() { delete tagsList->takeItem(tagsList->currentRow()); });
   connect(&buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
   connect(&buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+  dialog.setTabOrder(&name, &amount);
+  dialog.setTabOrder(&amount, &period);
+  dialog.setTabOrder(&period, &tagInput);
+  dialog.setTabOrder(&tagInput, addTag);
+  dialog.setTabOrder(addTag, removeTag);
+  dialog.setTabOrder(removeTag, tagsList);
+  dialog.setTabOrder(tagsList, &buttons);
+  name.setFocus();
   if (dialog.exec() != QDialog::Accepted)
     return;
   try {
