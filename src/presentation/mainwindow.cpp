@@ -2,6 +2,7 @@
 #include "../domain/amountconversionservice.h"
 #include "../infrastructure/databaseconfig.h"
 #include "../infrastructure/expense_repository.h"
+#include "expense_dialog.h"
 #include "ui_mainwindow.h"
 #include "ui_expense_dialog.h"
 #include <QApplication>
@@ -129,70 +130,31 @@ void MainWindow::removeExpense() {
   load();
 }
 void MainWindow::addExpense() {
-  QDialog dialog(this); Ui::ExpenseDialog ui; ui.setupUi(&dialog);
-  for (auto p : allPeriods) ui.periodComboBox->addItem(QString::fromUtf8(periodName(p).data()), static_cast<int>(p));
-  auto addTagValue = [&]() { const auto value=ui.tagInput->text().trimmed(); if(value.isEmpty())return; for(int i=0;i<ui.tagsList->count();++i) if(ui.tagsList->item(i)->text().compare(value,Qt::CaseInsensitive)==0)return; ui.tagsList->addItem(value); ui.tagInput->clear(); ui.tagInput->setFocus(); };
-  connect(ui.addTagButton,&QPushButton::clicked,addTagValue); connect(ui.tagInput,&QLineEdit::returnPressed,addTagValue); connect(ui.removeTagButton,&QPushButton::clicked,[&](){delete ui.tagsList->takeItem(ui.tagsList->currentRow());}); connect(ui.buttonBox,&QDialogButtonBox::accepted,&dialog,&QDialog::accept); connect(ui.buttonBox,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
-  dialog.setTabOrder(ui.nameEdit,ui.amountEdit); dialog.setTabOrder(ui.amountEdit,ui.periodComboBox); dialog.setTabOrder(ui.periodComboBox,ui.tagInput); dialog.setTabOrder(ui.tagInput,ui.addTagButton); dialog.setTabOrder(ui.addTagButton,ui.removeTagButton); dialog.setTabOrder(ui.removeTagButton,ui.tagsList); dialog.setTabOrder(ui.tagsList,ui.buttonBox); ui.nameEdit->setFocus();
+  ExpenseDialog dialog(this);
   if (dialog.exec() != QDialog::Accepted) return;
   try {
-    Expense e;
-    e.name = ui.nameEdit->text().trimmed().toStdString(); e.amount = Money::fromDecimalString(ui.amountEdit->text().replace(',', '.').toStdString()); e.period = static_cast<Period>(ui.periodComboBox->currentData().toInt());
-    for(int i=0;i<ui.tagsList->count();++i) e.tags.push_back({0,ui.tagsList->item(i)->text().toStdString()});
-    ExpenseRepository r(db_.database());
     QString error;
-    if (r.create(e, &error) == 0)
-      QMessageBox::critical(this, "Ошибка сохранения",
-                            error.isEmpty() ? "Не удалось сохранить статью"
-                                            : error);
-    else
-      load();
-  } catch (const std::exception &ex) {
-    QMessageBox::warning(this, "Некорректные данные", ex.what());
-  }
+    if (ExpenseRepository(db_.database()).create(dialog.expense(), &error) == 0)
+      QMessageBox::critical(this, "Ошибка сохранения", error);
+    else load();
+  } catch (const std::exception &ex) { QMessageBox::warning(this, "Некорректные данные", ex.what()); }
 }
 
 void MainWindow::editExpense() {
   const int row = table_->currentRow();
-  if (row < 0)
-    return;
+  if (row < 0) return;
   const auto id = table_->item(row, 0)->data(Qt::UserRole).toLongLong();
   ExpenseRepository repository(db_.database());
   Expense selected;
   bool found = false;
-  for (const auto &item : repository.findAll())
-    if (item.id == id) {
-      selected = item;
-      found = true;
-      break;
-    }
-  if (!found)
-    return;
-
-  QDialog dialog(this); Ui::ExpenseDialog ui; ui.setupUi(&dialog);
-  ui.nameEdit->setText(QString::fromStdString(selected.name)); ui.amountEdit->setText(QString::fromStdString(selected.amount.toDecimalString()));
-  for (auto p : allPeriods)
-    ui.periodComboBox->addItem(QString::fromUtf8(periodName(p).data()), static_cast<int>(p));
-  ui.periodComboBox->setCurrentIndex(ui.periodComboBox->findData(static_cast<int>(selected.period)));
-  for(const auto& tag:selected.tags) ui.tagsList->addItem(QString::fromStdString(tag.name));
-  auto addTagValue=[&](){const auto value=ui.tagInput->text().trimmed();if(value.isEmpty())return;for(int i=0;i<ui.tagsList->count();++i)if(ui.tagsList->item(i)->text().compare(value,Qt::CaseInsensitive)==0)return;ui.tagsList->addItem(value);ui.tagInput->clear();};
-  connect(ui.addTagButton,&QPushButton::clicked,addTagValue);connect(ui.tagInput,&QLineEdit::returnPressed,addTagValue);connect(ui.removeTagButton,&QPushButton::clicked,[&](){delete ui.tagsList->takeItem(ui.tagsList->currentRow());});connect(ui.buttonBox,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);connect(ui.buttonBox,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
-  dialog.setTabOrder(ui.nameEdit,ui.amountEdit);dialog.setTabOrder(ui.amountEdit,ui.periodComboBox);dialog.setTabOrder(ui.periodComboBox,ui.tagInput);dialog.setTabOrder(ui.tagInput,ui.addTagButton);dialog.setTabOrder(ui.addTagButton,ui.removeTagButton);dialog.setTabOrder(ui.removeTagButton,ui.tagsList);dialog.setTabOrder(ui.tagsList,ui.buttonBox);ui.nameEdit->setFocus();
-  if (dialog.exec() != QDialog::Accepted)
-    return;
+  for (const auto &item : repository.findAll()) if (item.id == id) { selected = item; found = true; break; }
+  if (!found) return;
+  ExpenseDialog dialog(selected, this);
+  if (dialog.exec() != QDialog::Accepted) return;
   try {
-    selected.name = ui.nameEdit->text().trimmed().toStdString();
-    selected.amount = Money::fromDecimalString(ui.amountEdit->text().replace(',', '.').toStdString());
-    selected.period = static_cast<Period>(ui.periodComboBox->currentData().toInt());
-    selected.tags.clear();
-    for (int i = 0; i < ui.tagsList->count(); ++i)
-      selected.tags.push_back({0, ui.tagsList->item(i)->text().toStdString()});
+    Expense changed = dialog.expense(); changed.id = selected.id;
     QString error;
-    if (!repository.update(selected, &error))
-      QMessageBox::critical(this, "Ошибка сохранения", error);
-    else
-      load();
-  } catch (const std::exception &ex) {
-    QMessageBox::warning(this, "Некорректные данные", ex.what());
-  }
+    if (!repository.update(changed, &error)) QMessageBox::critical(this, "Ошибка сохранения", error);
+    else load();
+  } catch (const std::exception &ex) { QMessageBox::warning(this, "Некорректные данные", ex.what()); }
 }

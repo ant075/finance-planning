@@ -12,5 +12,15 @@
    <item row="4" column="0" colspan="2"><widget class="QDialogButtonBox" name="buttonBox"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="standardButtons"><set>QDialogButtonBox::Cancel|QDialogButtonBox::Ok</set></property></widget></item>
   </layout>
  </widget>
+ <tabstops>
+  <tabstop>nameEdit</tabstop>
+  <tabstop>amountEdit</tabstop>
+  <tabstop>periodComboBox</tabstop>
+  <tabstop>tagInput</tabstop>
+  <tabstop>addTagButton</tabstop>
+  <tabstop>removeTagButton</tabstop>
+  <tabstop>tagsList</tabstop>
+  <tabstop>buttonBox</tabstop>
+ </tabstops>
  <resources/><connections/>
 </ui>
