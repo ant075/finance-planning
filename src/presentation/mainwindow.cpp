@@ -2,6 +2,8 @@
 #include "../domain/amountconversionservice.h"
 #include "../infrastructure/databaseconfig.h"
 #include "../infrastructure/expense_repository.h"
+#include "ui_mainwindow.h"
+#include "ui_expense_dialog.h"
 #include <QApplication>
 #include <QComboBox>
 #include <QDialog>
@@ -32,47 +34,30 @@ MainWindow::MainWindow(QWidget *p) : QMainWindow(p) {
   }
 }
 void MainWindow::setupUi() {
+  Ui::MainWindow ui;
+  ui.setupUi(this);
   resize(900, 550);
-  auto *w = new QWidget(this);
-  auto *l = new QVBoxLayout(w);
-  auto *controls = new QHBoxLayout;
-  status_ = new QLabel("Подключение к БД...");
-  period_ = new QComboBox;
+  status_ = ui.statusLabel;
+  table_ = ui.tableWidget;
+  total_ = ui.totalLabel;
+  period_ = ui.periodComboBox;
+  tagsFilter_ = ui.tagsFilterLineEdit;
+  auto *add = ui.addButton;
+  auto *edit = ui.editButton;
+  auto *remove = ui.removeButton;
   period_->addItem("Как введено", -1);
   for (auto p : allPeriods)
     period_->addItem(QString::fromUtf8(periodName(p).data()),
                      static_cast<int>(p));
   period_->setCurrentIndex(3);
-  tagsFilter_ = new QLineEdit;
-  tagsFilter_->setPlaceholderText("Теги через запятую");
-  auto *add = new QPushButton("Добавить");
-  auto *edit = new QPushButton("Изменить");
-  auto *remove = new QPushButton("Удалить");
-  controls->addWidget(new QLabel("Период:"));
-  controls->addWidget(period_);
-  controls->addWidget(new QLabel("Фильтр:"));
-  controls->addWidget(tagsFilter_);
-  controls->addWidget(add);
-  controls->addWidget(edit);
-  controls->addWidget(remove);
-  l->addLayout(controls);
-  l->addWidget(status_);
-  table_ = new QTableWidget(0, 4);
+  table_->setColumnCount(4);
   table_->setSelectionBehavior(QAbstractItemView::SelectRows);
-    table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
-  table_->setHorizontalHeaderLabels({"Название", "Сумма", "Период", "Теги"});
   table_->horizontalHeader()->setStretchLastSection(true);
-  l->addWidget(table_);
-  total_ = new QLabel;
-  total_->setVisible(false);
-  l->addWidget(total_);
-  setCentralWidget(w);
-  setWindowTitle("Планирование финансов");
   connect(add, &QPushButton::clicked, this, &MainWindow::addExpense);
   connect(edit, &QPushButton::clicked, this, &MainWindow::editExpense);
   connect(remove, &QPushButton::clicked, this, &MainWindow::removeExpense);
-    connect(table_, &QTableWidget::cellDoubleClicked, this,
-            [this](int, int) { editExpense(); });
+  connect(table_, &QTableWidget::cellDoubleClicked, this,
+          [this](int, int) { editExpense(); });
   connect(period_, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
           [this] { load(); });
   connect(tagsFilter_, &QLineEdit::textChanged, this, [this] { load(); });
@@ -144,71 +129,16 @@ void MainWindow::removeExpense() {
   load();
 }
 void MainWindow::addExpense() {
-  QDialog dialog(this);
-  dialog.setWindowTitle("Новая статья");
-  QFormLayout form(&dialog);
-  QLineEdit name, amount, tagInput;
-  QComboBox period;
-  for (auto p : allPeriods)
-    period.addItem(QString::fromUtf8(periodName(p).data()),
-                   static_cast<int>(p));
-  form.addRow("Название", &name);
-  form.addRow("Сумма", &amount);
-  form.addRow("Период", &period);
-  auto *tagsWidget = new QWidget(&dialog);
-  auto *tagsLayout = new QVBoxLayout(tagsWidget);
-  auto *tagControls = new QHBoxLayout;
-  auto *addTag = new QPushButton("Добавить", tagsWidget);
-  auto *removeTag = new QPushButton("Удалить", tagsWidget);
-  auto *tagsList = new QListWidget(tagsWidget);
-  tagInput.setPlaceholderText("Название тега");
-  tagControls->addWidget(&tagInput);
-  tagControls->addWidget(addTag);
-  tagControls->addWidget(removeTag);
-  tagsLayout->addLayout(tagControls);
-  tagsLayout->addWidget(tagsList);
-  tagsWidget->setMinimumHeight(110);
-  form.addRow("Теги", tagsWidget);
-  QDialogButtonBox buttons(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-  form.addRow(&buttons);
-  connect(&buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-  connect(&buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-  auto addTagValue = [&]() {
-    const auto value = tagInput.text().trimmed();
-    if (value.isEmpty())
-      return;
-    for (int i = 0; i < tagsList->count(); ++i)
-      if (tagsList->item(i)->text().compare(value, Qt::CaseInsensitive) == 0)
-        return;
-    tagsList->addItem(value);
-    tagInput.clear();
-    tagInput.setFocus();
-  };
-  connect(addTag, &QPushButton::clicked, addTagValue);
-  connect(&tagInput, &QLineEdit::returnPressed, addTagValue);
-  connect(removeTag, &QPushButton::clicked,
-          [&]() { delete tagsList->takeItem(tagsList->currentRow()); });
-  dialog.setTabOrder(&name, &amount);
-  dialog.setTabOrder(&amount, &period);
-  dialog.setTabOrder(&period, &tagInput);
-  dialog.setTabOrder(&tagInput, addTag);
-  dialog.setTabOrder(addTag, removeTag);
-  dialog.setTabOrder(removeTag, tagsList);
-  dialog.setTabOrder(tagsList, &buttons);
-  name.setFocus();
-  if (dialog.exec() != QDialog::Accepted)
-    return;
+  QDialog dialog(this); Ui::ExpenseDialog ui; ui.setupUi(&dialog);
+  for (auto p : allPeriods) ui.periodComboBox->addItem(QString::fromUtf8(periodName(p).data()), static_cast<int>(p));
+  auto addTagValue = [&]() { const auto value=ui.tagInput->text().trimmed(); if(value.isEmpty())return; for(int i=0;i<ui.tagsList->count();++i) if(ui.tagsList->item(i)->text().compare(value,Qt::CaseInsensitive)==0)return; ui.tagsList->addItem(value); ui.tagInput->clear(); ui.tagInput->setFocus(); };
+  connect(ui.addTagButton,&QPushButton::clicked,addTagValue); connect(ui.tagInput,&QLineEdit::returnPressed,addTagValue); connect(ui.removeTagButton,&QPushButton::clicked,[&](){delete ui.tagsList->takeItem(ui.tagsList->currentRow());}); connect(ui.buttonBox,&QDialogButtonBox::accepted,&dialog,&QDialog::accept); connect(ui.buttonBox,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
+  dialog.setTabOrder(ui.nameEdit,ui.amountEdit); dialog.setTabOrder(ui.amountEdit,ui.periodComboBox); dialog.setTabOrder(ui.periodComboBox,ui.tagInput); dialog.setTabOrder(ui.tagInput,ui.addTagButton); dialog.setTabOrder(ui.addTagButton,ui.removeTagButton); dialog.setTabOrder(ui.removeTagButton,ui.tagsList); dialog.setTabOrder(ui.tagsList,ui.buttonBox); ui.nameEdit->setFocus();
+  if (dialog.exec() != QDialog::Accepted) return;
   try {
     Expense e;
-    e.name = name.text().trimmed().toStdString();
-    e.amount =
-        Money::fromDecimalString(amount.text().replace(',', '.').toStdString());
-    e.period = static_cast<Period>(period.currentData().toInt());
-    for (int i = 0; i < tagsList->count(); ++i) {
-      Tag t;
-      t.name = tagsList->item(i)->text().toStdString();
-      e.tags.push_back(t);
-    }
+    e.name = ui.nameEdit->text().trimmed().toStdString(); e.amount = Money::fromDecimalString(ui.amountEdit->text().replace(',', '.').toStdString()); e.period = static_cast<Period>(ui.periodComboBox->currentData().toInt());
+    for(int i=0;i<ui.tagsList->count();++i) e.tags.push_back({0,ui.tagsList->item(i)->text().toStdString()});
     ExpenseRepository r(db_.database());
     QString error;
     if (r.create(e, &error) == 0)
@@ -239,71 +169,24 @@ void MainWindow::editExpense() {
   if (!found)
     return;
 
-  QDialog dialog(this);
-  dialog.setWindowTitle("Изменить статью");
-  QFormLayout form(&dialog);
-  QLineEdit name(QString::fromStdString(selected.name)),
-      amount(QString::fromStdString(selected.amount.toDecimalString())),
-      tagInput;
-  QComboBox period;
+  QDialog dialog(this); Ui::ExpenseDialog ui; ui.setupUi(&dialog);
+  ui.nameEdit->setText(QString::fromStdString(selected.name)); ui.amountEdit->setText(QString::fromStdString(selected.amount.toDecimalString()));
   for (auto p : allPeriods)
-    period.addItem(QString::fromUtf8(periodName(p).data()),
-                   static_cast<int>(p));
-  period.setCurrentIndex(period.findData(static_cast<int>(selected.period)));
-  auto *tagsWidget = new QWidget(&dialog);
-  auto *tagsLayout = new QVBoxLayout(tagsWidget);
-  auto *tagControls = new QHBoxLayout;
-  auto *addTag = new QPushButton("Добавить", tagsWidget);
-  auto *removeTag = new QPushButton("Удалить", tagsWidget);
-  auto *tagsList = new QListWidget(tagsWidget);
-  for (const auto &tag : selected.tags)
-    tagsList->addItem(QString::fromStdString(tag.name));
-  tagInput.setPlaceholderText("Название тега");
-  tagControls->addWidget(&tagInput);
-  tagControls->addWidget(addTag);
-  tagControls->addWidget(removeTag);
-  tagsLayout->addLayout(tagControls);
-  tagsLayout->addWidget(tagsList);
-  form.addRow("Название", &name);
-  form.addRow("Сумма", &amount);
-  form.addRow("Период", &period);
-  form.addRow("Теги", tagsWidget);
-  QDialogButtonBox buttons(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-  form.addRow(&buttons);
-  auto addTagValue = [&]() {
-    const auto value = tagInput.text().trimmed();
-    if (value.isEmpty())
-      return;
-    for (int i = 0; i < tagsList->count(); ++i)
-      if (tagsList->item(i)->text().compare(value, Qt::CaseInsensitive) == 0)
-        return;
-    tagsList->addItem(value);
-    tagInput.clear();
-  };
-  connect(addTag, &QPushButton::clicked, addTagValue);
-  connect(&tagInput, &QLineEdit::returnPressed, addTagValue);
-  connect(removeTag, &QPushButton::clicked,
-          [&]() { delete tagsList->takeItem(tagsList->currentRow()); });
-  connect(&buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-  connect(&buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-  dialog.setTabOrder(&name, &amount);
-  dialog.setTabOrder(&amount, &period);
-  dialog.setTabOrder(&period, &tagInput);
-  dialog.setTabOrder(&tagInput, addTag);
-  dialog.setTabOrder(addTag, removeTag);
-  dialog.setTabOrder(removeTag, tagsList);
-  dialog.setTabOrder(tagsList, &buttons);
-  name.setFocus();
+    ui.periodComboBox->addItem(QString::fromUtf8(periodName(p).data()), static_cast<int>(p));
+  ui.periodComboBox->setCurrentIndex(ui.periodComboBox->findData(static_cast<int>(selected.period)));
+  for(const auto& tag:selected.tags) ui.tagsList->addItem(QString::fromStdString(tag.name));
+  auto addTagValue=[&](){const auto value=ui.tagInput->text().trimmed();if(value.isEmpty())return;for(int i=0;i<ui.tagsList->count();++i)if(ui.tagsList->item(i)->text().compare(value,Qt::CaseInsensitive)==0)return;ui.tagsList->addItem(value);ui.tagInput->clear();};
+  connect(ui.addTagButton,&QPushButton::clicked,addTagValue);connect(ui.tagInput,&QLineEdit::returnPressed,addTagValue);connect(ui.removeTagButton,&QPushButton::clicked,[&](){delete ui.tagsList->takeItem(ui.tagsList->currentRow());});connect(ui.buttonBox,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);connect(ui.buttonBox,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
+  dialog.setTabOrder(ui.nameEdit,ui.amountEdit);dialog.setTabOrder(ui.amountEdit,ui.periodComboBox);dialog.setTabOrder(ui.periodComboBox,ui.tagInput);dialog.setTabOrder(ui.tagInput,ui.addTagButton);dialog.setTabOrder(ui.addTagButton,ui.removeTagButton);dialog.setTabOrder(ui.removeTagButton,ui.tagsList);dialog.setTabOrder(ui.tagsList,ui.buttonBox);ui.nameEdit->setFocus();
   if (dialog.exec() != QDialog::Accepted)
     return;
   try {
-    selected.name = name.text().trimmed().toStdString();
-    selected.amount =
-        Money::fromDecimalString(amount.text().replace(',', '.').toStdString());
-    selected.period = static_cast<Period>(period.currentData().toInt());
+    selected.name = ui.nameEdit->text().trimmed().toStdString();
+    selected.amount = Money::fromDecimalString(ui.amountEdit->text().replace(',', '.').toStdString());
+    selected.period = static_cast<Period>(ui.periodComboBox->currentData().toInt());
     selected.tags.clear();
-    for (int i = 0; i < tagsList->count(); ++i)
-      selected.tags.push_back({0, tagsList->item(i)->text().toStdString()});
+    for (int i = 0; i < ui.tagsList->count(); ++i)
+      selected.tags.push_back({0, ui.tagsList->item(i)->text().toStdString()});
     QString error;
     if (!repository.update(selected, &error))
       QMessageBox::critical(this, "Ошибка сохранения", error);

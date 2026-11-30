@@ -1,1 +1,24 @@
-<?xml version="1.0" encoding="UTF-8"?><ui version="4.0"><class>MainWindow</class><widget class="QMainWindow" name="MainWindow"><property name="windowTitle"><string>Планирование финансов</string></property><widget class="QWidget" name="centralwidget"/></widget><resources/><connections/></ui>
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MainWindow</class>
+ <widget class="QMainWindow" name="MainWindow">
+  <property name="windowTitle"><string>Планирование финансов</string></property>
+  <widget class="QWidget" name="centralwidget">
+   <layout class="QVBoxLayout" name="mainLayout">
+    <item><layout class="QHBoxLayout" name="controlsLayout">
+     <item><widget class="QLabel" name="periodLabel"><property name="text"><string>Период:</string></property></widget></item>
+     <item><widget class="QComboBox" name="periodComboBox"/></item>
+     <item><widget class="QLabel" name="filterLabel"><property name="text"><string>Фильтр тегов:</string></property></widget></item>
+     <item><widget class="QLineEdit" name="tagsFilterLineEdit"><property name="placeholderText"><string>Теги через запятую</string></property></widget></item>
+     <item><widget class="QPushButton" name="addButton"><property name="text"><string>Добавить</string></property></widget></item>
+     <item><widget class="QPushButton" name="editButton"><property name="text"><string>Изменить</string></property></widget></item>
+     <item><widget class="QPushButton" name="removeButton"><property name="text"><string>Удалить</string></property></widget></item>
+    </layout></item>
+    <item><widget class="QLabel" name="statusLabel"><property name="text"><string>Подключение к БД...</string></property></widget></item>
+    <item><widget class="QTableWidget" name="tableWidget"><property name="editTriggers"><set>QAbstractItemView::NoEditTriggers</set></property><property name="selectionBehavior"><enum>QAbstractItemView::SelectRows</enum></property><column><property name="text"><string>Название</string></property></column><column><property name="text"><string>Сумма</string></property></column><column><property name="text"><string>Период</string></property></column><column><property name="text"><string>Теги</string></property></column></widget></item>
+    <item><widget class="QLabel" name="totalLabel"><property name="text"><string>Общая сумма:</string></property><property name="visible"><bool>false</bool></property></widget></item>
+   </layout>
+  </widget>
+ </widget>
+ <resources/><connections/>
+</ui>

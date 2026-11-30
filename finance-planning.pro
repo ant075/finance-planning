@@ -5,5 +5,5 @@ TARGET = finance-planning
 INCLUDEPATH += src
 SOURCES += src/main.cpp src/domain/money.cpp src/domain/rationalmoney.cpp src/domain/amountconversionservice.cpp src/infrastructure/databaseconfig.cpp src/infrastructure/databasemanager.cpp src/infrastructure/expense_repository.cpp src/presentation/mainwindow.cpp
 HEADERS += src/domain/period.h src/domain/domainerror.h src/domain/money.h src/domain/rationalmoney.h src/domain/expense.h src/domain/amountconversionservice.h src/infrastructure/databaseconfig.h src/infrastructure/databasemanager.h src/infrastructure/expense_repository.h src/presentation/mainwindow.h
-FORMS += src/presentation/mainwindow.ui
+FORMS += src/presentation/mainwindow.ui src/presentation/expense_dialog.ui
 RESOURCES += resources.qrc
