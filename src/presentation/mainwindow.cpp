@@ -5,6 +5,7 @@
 #include "expense_dialog.h"
 #include "ui_mainwindow.h"
 #include "ui_expense_dialog.h"
+#include <QCoreApplication>
 #include <QApplication>
 #include <QComboBox>
 #include <QDialog>
@@ -22,7 +23,8 @@
 MainWindow::MainWindow(QWidget *p) : QMainWindow(p) {
   setupUi();
   try {
-    auto c = DatabaseConfig::fromEnvFile(".env");
+    const auto envPath = QCoreApplication::applicationDirPath().toStdString() + "/.env";
+    auto c = DatabaseConfig::fromEnvFile(envPath);
     QString e;
     if (!db_.open(c, &e) || !db_.migrate(&e)) {
       status_->setText("БД недоступна: " + e);
