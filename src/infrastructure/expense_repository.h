@@ -12,6 +12,7 @@ public:
   findTagIdsByNames(const std::vector<std::string> &) const;
   std::int64_t create(const Expense &, QString *error = nullptr);
   bool update(const Expense &, QString *error = nullptr);
+  bool setActive(std::int64_t id, bool active, QString *error = nullptr);
   void remove(std::int64_t);
 
 private:

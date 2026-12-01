@@ -4,6 +4,7 @@
 #include <QSqlQuery>
 #include <QString>
 #include <QDebug>
+
 bool DatabaseManager::open(const DatabaseConfig &c, QString *error) {
   db_ = QSqlDatabase::addDatabase("QPSQL");
   db_.setHostName(QString::fromStdString(c.host));
@@ -17,6 +18,7 @@ bool DatabaseManager::open(const DatabaseConfig &c, QString *error) {
     *error = db_.lastError().text();
   return false;
 }
+
 bool DatabaseManager::migrate(QString *error) {
   QSqlQuery q(db_);
   if (!q.exec("SELECT to_regclass('public.schema_migrations')")) {
@@ -36,43 +38,38 @@ bool DatabaseManager::migrate(QString *error) {
       *error = q.lastError().text();
     return false;
   }
-  if (!q.exec("SELECT 1 FROM schema_migrations WHERE version=1")) {
-    if (error)
-      *error = q.lastError().text();
-    return false;
-  }
-  if (q.next())
+  const auto applyMigration = [&](int version, const QString &resource) {
+    QSqlQuery check(db_);
+    check.prepare("SELECT 1 FROM schema_migrations WHERE version=:version");
+    check.bindValue(":version", version);
+    if (!check.exec()) {
+      if (error) *error = check.lastError().text();
+      return false;
+    }
+    if (check.next())
+      return true;
+    QFile file(resource);
+    if (!file.open(QIODevice::ReadOnly)) {
+      if (error) *error = file.errorString();
+      return false;
+    }
+    if (!db_.transaction()) {
+      if (error) *error = db_.lastError().text();
+      return false;
+    }
+    qInfo() << "Applying migration" << version;
+    QSqlQuery migration(db_);
+    const bool success = migration.exec("SET LOCAL client_min_messages TO warning") &&
+                         migration.exec(QString::fromUtf8(file.readAll())) &&
+                         migration.exec("INSERT INTO schema_migrations(version) VALUES(" + QString::number(version) + ")");
+    if (!success || !db_.commit()) {
+      db_.rollback();
+      if (error) *error = migration.lastError().text().isEmpty() ? db_.lastError().text() : migration.lastError().text();
+      return false;
+    }
+    qInfo() << "Migration" << version << "applied";
     return true;
-  QFile f(":/migrations/0001_init.sql");
-  if (!f.open(QIODevice::ReadOnly)) {
-    if (error)
-      *error = f.errorString();
-    return false;
-  }
-  if (!db_.transaction()) {
-    if (error)
-      *error = db_.lastError().text();
-    return false;
-  }
-  qInfo() << "Applying migration 1";
-  if (!q.exec("SET LOCAL client_min_messages TO warning")) {
-    db_.rollback();
-    if (error)
-      *error = q.lastError().text();
-    return false;
-  }
-  if (!q.exec(QString::fromUtf8(f.readAll())) ||
-      !q.exec("INSERT INTO schema_migrations(version) VALUES(1)")) {
-    db_.rollback();
-    if (error)
-      *error = q.lastError().text();
-    return false;
-  }
-  if (!db_.commit()) {
-    if (error)
-      *error = db_.lastError().text();
-    return false;
-  }
-  qInfo() << "Migration 1 applied";
-  return true;
+  };
+  return applyMigration(1, ":/migrations/0001_init.sql") &&
+         applyMigration(2, ":/migrations/0002_add_is_active.sql");
 }

@@ -10,6 +10,7 @@ static Expense readExpense(QSqlQuery &q) {
   e.amount =
       Money::fromDecimalString(q.value("amount").toString().toStdString());
   e.period = static_cast<Period>(q.value("period").toInt());
+  e.isActive = q.value("is_active").toBool();
   return e;
 }
 std::vector<Expense> ExpenseRepository::load(QSqlQuery &q) const {
@@ -33,7 +34,7 @@ std::vector<Expense> ExpenseRepository::load(QSqlQuery &q) const {
 }
 std::vector<Expense> ExpenseRepository::findAll() const {
   QSqlQuery q(db_);
-  q.exec("SELECT id,name,amount,period FROM expenses ORDER BY id");
+  q.exec("SELECT id,name,amount,period,is_active FROM expenses ORDER BY id");
   return load(q);
 }
 std::vector<Expense>
@@ -45,7 +46,7 @@ ExpenseRepository::findByAllTags(const std::vector<std::int64_t> &ids) const {
     marks << QString(":t%1").arg(i);
   QSqlQuery q(db_);
   q.prepare(
-      "SELECT e.id,e.name,e.amount,e.period FROM expenses e JOIN expense_tags "
+      "SELECT e.id,e.name,e.amount,e.period,e.is_active FROM expenses e JOIN expense_tags "
       "et ON et.expense_id=e.id WHERE et.tag_id IN (" +
       marks.join(',') +
       ") GROUP BY e.id HAVING COUNT(DISTINCT et.tag_id)=:count ORDER BY e.id");
@@ -78,12 +79,13 @@ std::int64_t ExpenseRepository::create(const Expense &e, QString *error) {
     return 0;
   }
   QSqlQuery q(db_);
-  q.prepare("INSERT INTO expenses(name,amount,period) "
-            "VALUES(:name,:amount,:period) RETURNING id");
+  q.prepare("INSERT INTO expenses(name,amount,period,is_active) "
+            "VALUES(:name,:amount,:period,:active) RETURNING id");
   q.bindValue(":name", QVariant(QString::fromStdString(e.name)));
   q.bindValue(":amount",
               QVariant(QString::fromStdString(e.amount.toDecimalString())));
   q.bindValue(":period", QVariant::fromValue(static_cast<int>(e.period)));
+  q.bindValue(":active", e.isActive);
   if (!q.exec() || !q.next()) {
     if (error)
       *error = q.lastError().text();
@@ -136,11 +138,12 @@ bool ExpenseRepository::update(const Expense &e, QString *error) {
     return false;
   }
   QSqlQuery q(db_);
-  q.prepare("UPDATE expenses SET name=:name,amount=:amount,period=:period "
+  q.prepare("UPDATE expenses SET name=:name,amount=:amount,period=:period,is_active=:active "
             "WHERE id=:id");
   q.bindValue(":name", QString::fromStdString(e.name));
   q.bindValue(":amount", QString::fromStdString(e.amount.toDecimalString()));
   q.bindValue(":period", static_cast<int>(e.period));
+  q.bindValue(":active", e.isActive);
   q.bindValue(":id", QVariant::fromValue<qlonglong>(e.id));
   if (!q.exec()) {
     if (error)
@@ -188,6 +191,17 @@ bool ExpenseRepository::update(const Expense &e, QString *error) {
     return false;
   }
   return true;
+}
+bool ExpenseRepository::setActive(std::int64_t id, bool active, QString *error) {
+  QSqlQuery q(db_);
+  q.prepare("UPDATE expenses SET is_active=:active WHERE id=:id");
+  q.bindValue(":active", active);
+  q.bindValue(":id", QVariant::fromValue<qlonglong>(id));
+  if (q.exec())
+    return true;
+  if (error)
+    *error = q.lastError().text();
+  return false;
 }
 void ExpenseRepository::remove(std::int64_t id) {
   QSqlQuery q(db_);

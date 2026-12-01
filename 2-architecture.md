@@ -64,6 +64,7 @@ struct Expense
     std::string name;
     Money amount;
     Period period;
+    bool isActive;
     std::vector<Tag> tags;
 };
 ```
@@ -139,6 +140,8 @@ struct Rational
 ## 5. Округление и общая сумма
 
 Пересчитанная сумма каждой статьи для отображения округляется до копеек математическим округлением. При ровно половине копейки значение округляется от нуля. При этом общая сумма рассчитывается по неокруглённым рациональным пересчитанным значениям, после чего округляется до копеек только результат.
+
+В общую сумму включаются только активные статьи. Неактивные статьи остаются в таблице, отображаются на светло-сером фоне и не добавляются к общей сумме.
 
 Общая сумма отображается только при одновременном выполнении условий:
 
@@ -241,6 +244,7 @@ CREATE TABLE expenses (
     amount      NUMERIC(19, 2) NOT NULL
                 CHECK (amount >= 0 AND amount <= 92233720368547758.07),
     period      SMALLINT NOT NULL CHECK (period IN (0, 1, 2, 3, 4, 5, 6)),
+    is_active   BOOLEAN NOT NULL DEFAULT TRUE,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );

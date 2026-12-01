@@ -32,6 +32,7 @@ void ExpenseDialog::setup(const Expense *initial)
         ui_->amountEdit->setText(QString::fromStdString(initial->amount.toDecimalString()));
         ui_->periodComboBox->setCurrentIndex(
             ui_->periodComboBox->findData(static_cast<int>(initial->period)));
+        ui_->isActiveCheckBox->setChecked(initial->isActive);
         for (const auto &tag : initial->tags)
             ui_->tagsList->addItem(QString::fromStdString(tag.name));
     }
@@ -68,6 +69,7 @@ Expense ExpenseDialog::expense() const
     result.amount = Money::fromDecimalString(
         ui_->amountEdit->text().replace(',', '.').toStdString());
     result.period = static_cast<Period>(ui_->periodComboBox->currentData().toInt());
+    result.isActive = ui_->isActiveCheckBox->isChecked();
     for (int i = 0; i < ui_->tagsList->count(); ++i)
         result.tags.push_back({0, ui_->tagsList->item(i)->text().toStdString()});
     return result;

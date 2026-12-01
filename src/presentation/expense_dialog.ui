@@ -7,15 +7,17 @@
    <item row="0" column="0"><widget class="QLabel" name="nameLabel"><property name="text"><string>Название:</string></property></widget></item><item row="0" column="1"><widget class="QLineEdit" name="nameEdit"/></item>
    <item row="1" column="0"><widget class="QLabel" name="amountLabel"><property name="text"><string>Сумма:</string></property></widget></item><item row="1" column="1"><widget class="QLineEdit" name="amountEdit"/></item>
    <item row="2" column="0"><widget class="QLabel" name="periodLabel"><property name="text"><string>Период:</string></property></widget></item><item row="2" column="1"><widget class="QComboBox" name="periodComboBox"/></item>
-   <item row="3" column="0"><widget class="QLabel" name="tagsLabel"><property name="text"><string>Теги:</string></property></widget></item>
-   <item row="3" column="1"><layout class="QVBoxLayout" name="tagsLayout"><item><layout class="QHBoxLayout" name="tagControlsLayout"><item><widget class="QLineEdit" name="tagInput"/></item><item><widget class="QPushButton" name="addTagButton"><property name="text"><string>Добавить</string></property></widget></item><item><widget class="QPushButton" name="removeTagButton"><property name="text"><string>Удалить</string></property></widget></item></layout></item><item><widget class="QListWidget" name="tagsList"/></item></layout></item>
-   <item row="4" column="0" colspan="2"><widget class="QDialogButtonBox" name="buttonBox"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="standardButtons"><set>QDialogButtonBox::Cancel|QDialogButtonBox::Ok</set></property></widget></item>
+   <item row="3" column="0"><widget class="QLabel" name="activeLabel"><property name="text"><string>Состояние:</string></property></widget></item><item row="3" column="1"><widget class="QCheckBox" name="isActiveCheckBox"><property name="text"><string>Активна</string></property><property name="checked"><bool>true</bool></property></widget></item>
+   <item row="4" column="0"><widget class="QLabel" name="tagsLabel"><property name="text"><string>Теги:</string></property></widget></item>
+   <item row="4" column="1"><layout class="QVBoxLayout" name="tagsLayout"><item><layout class="QHBoxLayout" name="tagControlsLayout"><item><widget class="QLineEdit" name="tagInput"/></item><item><widget class="QPushButton" name="addTagButton"><property name="text"><string>Добавить</string></property></widget></item><item><widget class="QPushButton" name="removeTagButton"><property name="text"><string>Удалить</string></property></widget></item></layout></item><item><widget class="QListWidget" name="tagsList"/></item></layout></item>
+   <item row="5" column="0" colspan="2"><widget class="QDialogButtonBox" name="buttonBox"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="standardButtons"><set>QDialogButtonBox::Cancel|QDialogButtonBox::Ok</set></property></widget></item>
   </layout>
  </widget>
  <tabstops>
   <tabstop>nameEdit</tabstop>
   <tabstop>amountEdit</tabstop>
   <tabstop>periodComboBox</tabstop>
+  <tabstop>isActiveCheckBox</tabstop>
   <tabstop>tagInput</tabstop>
   <tabstop>addTagButton</tabstop>
   <tabstop>removeTagButton</tabstop>

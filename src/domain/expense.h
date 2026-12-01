@@ -13,5 +13,6 @@ struct Expense {
   std::string name;
   Money amount = Money::fromKopecks(0);
   Period period = Period::Month;
+  bool isActive = true;
   std::vector<Tag> tags;
 };
