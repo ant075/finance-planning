@@ -36,8 +36,8 @@ void ExpenseDialog::setup(const Expense *initial)
             ui_->tagsList->addItem(QString::fromStdString(tag.name));
     }
 
-    connect(ui_->addTagButton, &QPushButton::clicked, this, [this] { addTag(); });
-    connect(ui_->tagInput, &QLineEdit::returnPressed, this, [this] { addTag(); });
+    connect(ui_->addTagButton, &QPushButton::clicked, this, &ExpenseDialog::addTag);
+    connect(ui_->tagInput, &QLineEdit::returnPressed, this, &ExpenseDialog::addTag);
     connect(ui_->removeTagButton, &QPushButton::clicked, this, [this] {
         delete ui_->tagsList->takeItem(ui_->tagsList->currentRow());
     });

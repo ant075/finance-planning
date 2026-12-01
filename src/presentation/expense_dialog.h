@@ -16,6 +16,8 @@ public:
 
 private:
     void setup(const Expense *initial);
+
+private slots:
     void addTag();
 
     Ui::ExpenseDialog *ui_{};
