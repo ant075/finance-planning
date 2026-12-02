@@ -1,7 +1,7 @@
 #pragma once
 #include "money.h"
 #include <boost/multiprecision/cpp_int.hpp>
-#include <string>
+
 class RationalMoney {
 public:
   RationalMoney();
