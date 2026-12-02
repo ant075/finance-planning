@@ -3,3 +3,4 @@ build-tests/
 *.user
 .env
 .env.test
+/finance-planning

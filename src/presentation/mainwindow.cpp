@@ -3,6 +3,7 @@
 #include "../infrastructure/databaseconfig.h"
 #include "../infrastructure/expense_repository.h"
 #include "expense_dialog.h"
+#include "active_checkbox_delegate.h"
 #include "ui_mainwindow.h"
 #include <QCoreApplication>
 #include <QApplication>
@@ -58,6 +59,8 @@ void MainWindow::setupUi() {
   proxy_->setSourceModel(model_);
   proxy_->setDynamicSortFilter(false);
   table_->setModel(proxy_);
+  table_->setItemDelegateForColumn(ExpensesTableModel::ActiveColumn,
+                                   new ActiveCheckBoxDelegate(table_));
   table_->setSelectionBehavior(QAbstractItemView::SelectRows);
   table_->setSelectionMode(QAbstractItemView::SingleSelection);
   table_->setSortingEnabled(true);
